@@ -1,0 +1,99 @@
+name: Kéo Res NRO (GitHub Actions)
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "IP / Host của server NRO (bắt buộc, VD: sv.example.com)"
+        required: true
+        type: string
+      port:
+        description: "Port server (mặc định: 14445)"
+        required: false
+        default: "14445"
+        type: string
+      mode:
+        description: "Chế độ kéo"
+        required: false
+        default: "session"
+        type: choice
+        options:
+          - session
+          - account
+      username:
+        description: "Tài khoản (chỉ dùng khi mode = account)"
+        required: false
+        default: ""
+        type: string
+      password:
+        description: "Mật khẩu (được che bằng add-mask trong log)"
+        required: false
+        default: ""
+        type: string
+      zooms:
+        description: "Các zoom cần kéo (VD: 1,2,3,4 hoặc 2,4)"
+        required: false
+        default: "1,2,3,4"
+        type: string
+      types:
+        description: "Loại tài nguyên: ImgSources,ImgByName,Icon,BgItem,Effect,Mob"
+        required: false
+        default: "ImgSources,ImgByName,Icon,BgItem,Effect,Mob"
+        type: string
+      ranges:
+        description: "Dải ID (VD: icon:0-18000,bgItem:0-400,effect:0-1100,mob:0-120)"
+        required: false
+        default: "icon:0-18000,bgItem:0-400,effect:0-1100,mob:0-120"
+        type: string
+      img_names:
+        description: "ImgByName: auto, none, hoặc auto,ten1,ten2"
+        required: false
+        default: "auto"
+        type: string
+      advanced:
+        description: "Nâng cao: version, sessions, reconnect, window, timeout"
+        required: false
+        default: "version=Pc platform xxx|2.4.7,sessions=1,reconnect=1,window=48,timeout=6000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pull-resources:
+    name: Kéo Res (${{ inputs.host }}:${{ inputs.port }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Kiểm tra mã nguồn tool
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Chạy NroResTool CLI
+        env:
+          NRO_HOST: ${{ inputs.host }}
+          NRO_PORT: ${{ inputs.port }}
+          NRO_MODE: ${{ inputs.mode }}
+          NRO_USER: ${{ secrets.NRO_USER }}
+          NRO_PASS: ${{ secrets.NRO_PASS }}
+          NRO_ZOOMS: ${{ inputs.zooms }}
+          NRO_TYPES: ${{ inputs.types }}
+          NRO_RANGES: ${{ inputs.ranges }}
+          NRO_IMG_NAMES: ${{ inputs.img_names }}
+          NRO_ADVANCED: ${{ inputs.advanced }}
+          NRO_OUT: ./res
+        run: node cli/nro-res.mjs
+
+      - name: Tải lên Artifact ZIP (nro-res-${{ github.run_number }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nro-res-${{ github.run_number }}
+          path: ./res
+          if-no-files-found: warn
+          retention-days: 7

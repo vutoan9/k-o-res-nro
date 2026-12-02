@@ -1,0 +1,16 @@
+{
+  "name": "nro-res-tool",
+  "version": "1.0.0",
+  "description": "Tool kéo res (tài nguyên) server NRO dùng trực tiếp trên GitHub Actions & Web UI",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "pull": "node cli/nro-res.mjs",
+    "bridge": "node bridge/nro-bridge.mjs",
+    "serve": "node cli/serve.mjs",
+    "test": "node tests/test-all.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

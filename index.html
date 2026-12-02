@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NRO Res Tool — Kéo &amp; Xem Tài Nguyên Server Ngọc Rồng Trên GitHub</title>
+  <meta
+    name="description"
+    content="Công cụ kéo tài nguyên (ImgSources, ImgByName, Icon, BgItem, Effect, Monster) server NRO trực tiếp trên GitHub Actions &amp; trình duyệt web, kèm trình xem ảnh và lọc xuất ZIP."
+  />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./favicon.svg" alt="NRO Res Tool" class="brand-icon" width="28" height="28" />
+        <div class="brand-text">
+          <h1>NRO Res Tool</h1>
+          <span class="brand-sub">GitHub Actions &amp; Web Studio</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-btn is-active" data-tab="pull" id="navPull">
+          Kéo Res
+        </button>
+        <button type="button" class="nav-btn" data-tab="vault" id="navVault">
+          Kho Res &amp; Lọc ZIP
+          <span class="badge-count" id="vaultCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="guide" id="navGuide">
+          Hướng dẫn
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="status-chip" id="bridgeChip" title="Trạng thái kết nối cầu nối TCP">
+          <span class="dot"></span>
+          <span id="bridgeChipText">Bridge: Tắt</span>
+        </span>
+        <button
+          type="button"
+          class="btn-icon"
+          id="btnThemeToggle"
+          title="Đổi giao diện Sáng / Tối"
+          aria-label="Đổi giao diện Sáng hoặc Tối"
+        >
+          ☀ / ☾
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: KÉO RES -->
+    <section id="tab-pull" class="tab-panel is-active">
+      <div class="pull-layout">
+        <!-- Cột cấu hình -->
+        <div class="config-col">
+          <!-- Chọn phương thức chạy -->
+          <section class="panel">
+            <div class="panel-head">
+              <h2>1. Phương thức kết nối TCP</h2>
+              <span class="panel-hint">Chọn cách chạy phù hợp với vị trí server</span>
+            </div>
+
+            <div class="mode-switch" role="tablist" aria-label="Phương thức chạy">
+              <button
+                type="button"
+                class="mode-btn is-active"
+                data-runner="actions"
+                id="btnRunnerActions"
+              >
+                GitHub Actions (Cloud)
+                <small>Server public · Không cần chạy máy</small>
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                data-runner="bridge"
+                id="btnRunnerBridge"
+              >
+                Local Bridge (WS → TCP)
+                <small>Server 127.0.0.1 / LAN · Xem ảnh live</small>
+              </button>
+            </div>
+
+            <!-- Panel GitHub Actions -->
+            <div id="runnerActionsBox" class="runner-box">
+              <div class="form-grid cols-2">
+                <div class="field">
+                  <label for="ghRepo">GitHub Repo (owner/repo)</label>
+                  <input id="ghRepo" type="text" placeholder="qwertrang9-max/nro-res-tool" />
+                </div>
+                <div class="field">
+                  <label for="ghBranch">Nhánh (Branch)</label>
+                  <input id="ghBranch" type="text" value="main" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="ghToken">
+                  GitHub Personal Access Token (PAT)
+                  <span class="label-note">Quyền cần: Actions (Read/Write), Contents (Read)</span>
+                </label>
+                <div class="input-group">
+                  <input
+                    id="ghToken"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="github_pat_... hoặc ghp_..."
+                  />
+                  <button type="button" class="btn-secondary btn-sm" id="btnToggleToken">Hiện</button>
+                  <button type="button" class="btn-secondary btn-sm" id="btnClearToken">Xoá</button>
+                </div>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkSaveToken" checked />
+                  Lưu Token vào trình duyệt (localStorage) để lần sau không cần nhập lại
+                </label>
+              </div>
+              <div class="inline-actions">
+                <a
+                  id="lnkGhActionsPage"
+                  href="https://github.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-link"
+                >
+                  Mở tab Actions trên GitHub ↗
+                </a>
+                <span class="muted-note">
+                  Nếu chưa tạo PAT, bạn có thể bấm link này để chạy trực tiếp ngay trên github.com.
+                </span>
+              </div>
+            </div>
+
+            <!-- Panel Bridge -->
+            <div id="runnerBridgeBox" class="runner-box is-hidden">
+              <div class="field">
+                <label for="bridgeUrl">Địa chỉ WebSocket Bridge</label>
+                <div class="input-group">
+                  <input id="bridgeUrl" type="text" value="ws://127.0.0.1:14446" />
+                  <button type="button" class="btn-secondary btn-sm" id="btnTestBridge">
+                    Kiểm tra kết nối
+                  </button>
+                </div>
+              </div>
+              <div class="bridge-helper">
+                <p>
+                  Trình duyệt không mở được TCP thô tới <code>127.0.0.1:14445</code>. Chạy 1 trong 2 lệnh sau bằng Node.js (không cần cài thư viện):
+                </p>
+                <div class="code-row">
+                  <code>node bridge/nro-bridge.mjs</code>
+                  <button type="button" class="btn-secondary btn-xs" id="btnCopyBridgeCmd">Copy</button>
+                  <button type="button" class="btn-secondary btn-xs" id="btnDownloadBridge">
+                    Tải nro-bridge.mjs
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Server & Tài khoản -->
+          <section class="panel">
+            <div class="panel-head">
+              <h2>2. Server &amp; Đăng nhập</h2>
+            </div>
+            <div class="form-grid cols-host">
+              <div class="field">
+                <label for="txtHost">IP / Host server</label>
+                <input id="txtHost" type="text" placeholder="127.0.0.1 hoặc sv.domain.com" />
+              </div>
+              <div class="field">
+                <label for="numPort">Port</label>
+                <input id="numPort" type="number" min="1" max="65535" value="14445" />
+              </div>
+            </div>
+
+            <div class="form-grid cols-2">
+              <div class="field">
+                <label for="cboMode">Chế độ kéo</label>
+                <select id="cboMode">
+                  <option value="session">1 - Kéo bằng Session (không cần tài khoản)</option>
+                  <option value="account">2 - Kéo bằng Account (đăng nhập)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cboVersion">Client Version</label>
+                <div class="input-group">
+                  <select id="cboVersionPreset" aria-label="Chọn nhanh version">
+                    <option value="Pc platform xxx|2.4.7">2.4.7</option>
+                    <option value="Pc platform xxx|2.5.1">2.5.1</option>
+                    <option value="Pc platform xxx|2.6.1">2.6.1</option>
+                    <option value="Pc platform xxx|2.7.9">2.7.9</option>
+                    <option value="custom">Tuỳ chỉnh</option>
+                  </select>
+                  <input id="txtVersion" type="text" value="Pc platform xxx|2.4.7" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid cols-2" id="accountFields">
+              <div class="field">
+                <label for="txtUser">Tài khoản</label>
+                <input id="txtUser" type="text" placeholder="Tên đăng nhập" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="txtPass">Mật khẩu</label>
+                <div class="input-group">
+                  <input id="txtPass" type="password" placeholder="Mật khẩu" autocomplete="off" />
+                  <button type="button" class="btn-secondary btn-sm" id="btnTogglePass">Hiện</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Zoom & Loại tài nguyên -->
+          <section class="panel">
+            <div class="panel-head">
+              <h2>3. Zoom &amp; Loại tài nguyên</h2>
+            </div>
+            <div class="split-checks">
+              <div>
+                <div class="sub-label">Zoom kéo (x1..x4)</div>
+                <div class="check-row">
+                  <label class="check-pill"><input type="checkbox" id="chkZoom1" checked /> x1</label>
+                  <label class="check-pill"><input type="checkbox" id="chkZoom2" checked /> x2</label>
+                  <label class="check-pill"><input type="checkbox" id="chkZoom3" checked /> x3</label>
+                  <label class="check-pill"><input type="checkbox" id="chkZoom4" checked /> x4</label>
+                </div>
+              </div>
+              <div>
+                <div class="sub-label">Loại tài nguyên</div>
+                <div class="check-grid">
+                  <label class="check-pill"><input type="checkbox" id="chkImgSources" checked /> ImgSources</label>
+                  <label class="check-pill"><input type="checkbox" id="chkImgByName" checked /> ImgByName</label>
+                  <label class="check-pill"><input type="checkbox" id="chkIcon" checked /> Icon</label>
+                  <label class="check-pill"><input type="checkbox" id="chkBgItem" checked /> BgItem</label>
+                  <label class="check-pill"><input type="checkbox" id="chkEffect" checked /> Effect</label>
+                  <label class="check-pill"><input type="checkbox" id="chkMob" checked /> Monster</label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Dải ID & Tuỳ chọn -->
+          <section class="panel">
+            <div class="panel-head">
+              <h2>4. Dải ID &amp; Tuỳ chọn nâng cao</h2>
+            </div>
+            <div class="range-grid">
+              <div class="range-item">
+                <span class="range-title">Icon ID</span>
+                <div class="range-inputs">
+                  <input id="numIconFrom" type="number" min="0" max="100000" value="0" aria-label="Icon từ" />
+                  <span>đến</span>
+                  <input id="numIconTo" type="number" min="0" max="100000" value="18000" aria-label="Icon đến" />
+                </div>
+              </div>
+              <div class="range-item">
+                <span class="range-title">BgItem ID</span>
+                <div class="range-inputs">
+                  <input id="numBgItemFrom" type="number" min="0" max="20000" value="0" aria-label="BgItem từ" />
+                  <span>đến</span>
+                  <input id="numBgItemTo" type="number" min="0" max="20000" value="400" aria-label="BgItem đến" />
+                </div>
+              </div>
+              <div class="range-item">
+                <span class="range-title">Effect ID</span>
+                <div class="range-inputs">
+                  <input id="numEffectFrom" type="number" min="0" max="60000" value="0" aria-label="Effect từ" />
+                  <span>đến</span>
+                  <input id="numEffectTo" type="number" min="0" max="60000" value="1100" aria-label="Effect đến" />
+                </div>
+              </div>
+              <div class="range-item">
+                <span class="range-title">Mob ID</span>
+                <div class="range-inputs">
+                  <input id="numMobFrom" type="number" min="0" max="20000" value="0" aria-label="Mob từ" />
+                  <span>đến</span>
+                  <input id="numMobTo" type="number" min="0" max="20000" value="120" aria-label="Mob đến" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid cols-4 adv-row">
+              <div class="field">
+                <label for="numSessions">Số session/zoom</label>
+                <input id="numSessions" type="number" min="1" max="16" value="1" />
+              </div>
+              <div class="field">
+                <label for="numWindow">Window</label>
+                <input id="numWindow" type="number" min="1" max="512" value="48" />
+              </div>
+              <div class="field">
+                <label for="numTimeout">Timeout (ms)</label>
+                <input id="numTimeout" type="number" min="500" max="60000" value="6000" />
+              </div>
+              <div class="field field-center">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkAutoReconnect" checked />
+                  Tự kết nối lại
+                </label>
+              </div>
+            </div>
+
+            <div class="imgname-box">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkImgAuto" checked />
+                Tự dò họ tên ImgByName phổ biến (<code>mount_</code>, <code>aura_</code>, <code>set_eff_</code>, <code>hat_sau_</code>, <code>Skills_</code>, <code>banner_</code>, <code>log_</code>)
+              </label>
+              <div class="field">
+                <label for="txtNames">Tên ImgByName bổ sung (mỗi dòng 1 tên)</label>
+                <textarea id="txtNames" rows="2" placeholder="VD: my_custom_sprite"></textarea>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Cột tiến trình & log -->
+        <div class="status-col">
+          <section class="panel control-panel">
+            <div class="action-bar">
+              <button type="button" class="btn-primary" id="btnStart">
+                BẮT ĐẦU KÉO RES
+              </button>
+              <button type="button" class="btn-danger" id="btnStop" disabled>
+                DỪNG
+              </button>
+              <div class="overall-status" id="lblStatus">Sẵn sàng.</div>
+            </div>
+
+            <!-- Trạng thái GitHub Actions Run -->
+            <div id="actionsMonitor" class="actions-monitor is-hidden">
+              <div class="monitor-head">
+                <div>
+                  <strong id="actionsRunTitle">GitHub Actions Run</strong>
+                  <span id="actionsRunBadge" class="run-badge">Chờ</span>
+                </div>
+                <div class="monitor-btns">
+                  <button type="button" class="btn-secondary btn-xs" id="btnRefreshRun">
+                    Làm mới
+                  </button>
+                  <a
+                    id="lnkRunUrl"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-link btn-xs"
+                  >
+                    Xem trên GitHub ↗
+                  </a>
+                </div>
+              </div>
+              <div id="actionsStepsList" class="steps-list"></div>
+              <div id="actionsArtifactsBox" class="artifacts-box is-hidden"></div>
+            </div>
+
+            <!-- Bảng x1..x4 -->
+            <div class="table-wrap">
+              <table class="zoom-table">
+                <thead>
+                  <tr>
+                    <th>Zoom</th>
+                    <th>Trạng thái</th>
+                    <th class="num">Đã lưu</th>
+                    <th class="num">Thiếu / không có</th>
+                    <th class="num">Lỗi</th>
+                  </tr>
+                </thead>
+                <tbody id="zoomTableBody">
+                  <tr data-zoom="1">
+                    <td><strong>x1</strong></td>
+                    <td class="col-status">Chờ</td>
+                    <td class="num col-saved">0</td>
+                    <td class="num col-missing">0</td>
+                    <td class="num col-failed">0</td>
+                  </tr>
+                  <tr data-zoom="2">
+                    <td><strong>x2</strong></td>
+                    <td class="col-status">Chờ</td>
+                    <td class="num col-saved">0</td>
+                    <td class="num col-missing">0</td>
+                    <td class="num col-failed">0</td>
+                  </tr>
+                  <tr data-zoom="3">
+                    <td><strong>x3</strong></td>
+                    <td class="col-status">Chờ</td>
+                    <td class="num col-saved">0</td>
+                    <td class="num col-missing">0</td>
+                    <td class="num col-failed">0</td>
+                  </tr>
+                  <tr data-zoom="4">
+                    <td><strong>x4</strong></td>
+                    <td class="col-status">Chờ</td>
+                    <td class="num col-saved">0</td>
+                    <td class="num col-missing">0</td>
+                    <td class="num col-failed">0</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="2"><strong>Tổng cộng</strong></td>
+                    <td class="num" id="totalSaved">0</td>
+                    <td class="num" id="totalMissing">0</td>
+                    <td class="num" id="totalFailed">0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Thanh xuất nhanh khi kéo qua Bridge -->
+            <div id="liveExportBar" class="live-export-bar is-hidden">
+              <div class="live-export-info">
+                <strong id="liveFilesCount">0 file</strong> trong bộ nhớ phiên hiện tại
+              </div>
+              <div class="live-export-btns">
+                <button type="button" class="btn-secondary btn-sm" id="btnOpenInVault">
+                  Xem &amp; Lọc trong Kho Res
+                </button>
+                <button type="button" class="btn-primary btn-sm" id="btnDownloadPulledZip">
+                  Tải ZIP ngay
+                </button>
+              </div>
+            </div>
+
+            <!-- Strip ảnh mới nhận -->
+            <div id="livePreviewStrip" class="live-strip is-hidden">
+              <div class="sub-label">Ảnh vừa nhận (mới nhất)</div>
+              <div id="liveThumbs" class="live-thumbs"></div>
+            </div>
+          </section>
+
+          <section class="panel log-panel">
+            <div class="panel-head">
+              <h2>Nhật ký hoạt động</h2>
+              <div class="log-controls">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkAutoScroll" checked /> Cuộn tự động
+                </label>
+                <button type="button" class="btn-secondary btn-xs" id="btnClearLog">Xoá log</button>
+              </div>
+            </div>
+            <pre id="logConsole" class="log-console" aria-live="polite"></pre>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KHO RES & LỌC ZIP -->
+    <section id="tab-vault" class="tab-panel">
+      <div class="panel vault-import-panel">
+        <div class="drop-zone" id="zipDropZone">
+          <div class="drop-zone-text">
+            <strong>Kéo thả file ZIP (từ GitHub Actions) hoặc thư mục <code>res/</code> vào đây</strong>
+            <span>Hỗ trợ giải nén trực tiếp trên trình duyệt, lọc theo Zoom / Loại / ID và đóng gói lại file ZIP mới.</span>
+          </div>
+          <div class="drop-zone-actions">
+            <label class="btn-primary btn-sm file-label">
+              Chọn file .ZIP
+              <input type="file" id="inpZipFile" accept=".zip" hidden />
+            </label>
+            <label class="btn-secondary btn-sm file-label">
+              Chọn thư mục res/
+              <input type="file" id="inpDirFiles" webkitdirectory directory multiple hidden />
+            </label>
+            <button type="button" class="btn-secondary btn-sm" id="btnClearVault">
+              Xoá kho hiện tại
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel vault-toolbar">
+        <div class="filter-group">
+          <label for="fltZoom">Zoom</label>
+          <select id="fltZoom">
+            <option value="all">Tất cả</option>
+            <option value="x1">x1</option>
+            <option value="x2">x2</option>
+            <option value="x3">x3</option>
+            <option value="x4">x4</option>
+            <option value="root">Monster gốc</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="fltCategory">Loại</label>
+          <select id="fltCategory">
+            <option value="all">Tất cả</option>
+            <option value="ImgSources">ImgSources</option>
+            <option value="ImgByName">ImgByName</option>
+            <option value="icon">Icon</option>
+            <option value="bgItem">BgItem</option>
+            <option value="effect">Effect</option>
+            <option value="Monster/Image">Monster / Image</option>
+            <option value="Monster/Data">Monster / Data</option>
+            <option value="Monster/Frame">Monster / Frame</option>
+          </select>
+        </div>
+
+        <div class="filter-group filter-search">
+          <label for="fltSearch">Tìm tên / ID / dải (VD: 100-500 hoặc mount_)</label>
+          <input id="fltSearch" type="text" placeholder="VD: 1200, 100-500, mount_, Skills_" />
+        </div>
+
+        <div class="filter-group">
+          <label for="fltScale">Phóng đại xem</label>
+          <select id="fltScale">
+            <option value="1">1x</option>
+            <option value="2" selected>2x</option>
+            <option value="3">3x</option>
+            <option value="4">4x</option>
+          </select>
+        </div>
+
+        <div class="vault-export-actions">
+          <button type="button" class="btn-primary btn-sm" id="btnExportFilteredZip" disabled>
+            Xuất ZIP (<span id="filteredExportCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="vault-workspace">
+        <div class="panel vault-grid-panel">
+          <div class="vault-meta-bar">
+            <span id="vaultSummaryText">Chưa có tài nguyên nào. Hãy tải ZIP từ GitHub Actions hoặc kéo qua Bridge.</span>
+            <div class="pager" id="vaultPager">
+              <button type="button" class="btn-secondary btn-xs" id="btnPrevPage" disabled>‹ Trước</button>
+              <span id="lblPageInfo">0 / 0</span>
+              <button type="button" class="btn-secondary btn-xs" id="btnNextPage" disabled>Sau ›</button>
+            </div>
+          </div>
+          <div id="assetGrid" class="asset-grid"></div>
+        </div>
+
+        <aside class="panel inspector-panel" id="inspectorPanel">
+          <div class="panel-head">
+            <h2>Chi tiết tài nguyên</h2>
+          </div>
+          <div id="inspectorEmpty" class="inspector-empty">
+            Chọn một item bên trái để xem kích thước, ảnh phóng to sắc nét hoặc mã Hex dữ liệu Monster.
+          </div>
+          <div id="inspectorBody" class="inspector-body is-hidden">
+            <div class="inspector-preview checker-bg" id="inspectorPreviewBox"></div>
+            <dl class="inspector-dl">
+              <dt>Đường dẫn</dt>
+              <dd id="inspPath" class="mono"></dd>
+              <dt>Zoom / Loại</dt>
+              <dd id="inspMeta"></dd>
+              <dt>Kích thước ảnh</dt>
+              <dd id="inspDim">—</dd>
+              <dt>Dung lượng</dt>
+              <dd id="inspSize"></dd>
+            </dl>
+            <pre id="inspHex" class="insp-hex is-hidden"></pre>
+            <button type="button" class="btn-primary btn-sm full-width" id="btnDownloadSingle">
+              Tải file này
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: HƯỚNG DẪN -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="guide-grid">
+        <article class="panel guide-card">
+          <h2>Cách 1: Kéo trực tiếp trên GitHub Actions (Không cần mở máy)</h2>
+          <ol>
+            <li>Mở repository trên GitHub → vào tab <strong>Actions</strong> → chọn workflow <strong>Kéo Res NRO (GitHub Actions)</strong>.</li>
+            <li>Bấm <strong>Run workflow</strong>, nhập IP/Host server (VD: <code>sv.example.com</code>), Port, Zoom (<code>1,2,3,4</code>), loại res và dải ID.</li>
+            <li>Chờ runner hoàn tất rồi tải Artifact <code>nro-res-&lt;số&gt;.zip</code> ở cuối trang Run.</li>
+            <li>Mở tab <strong>Kho Res &amp; Lọc ZIP</strong> ngay tại đây và kéo thả file ZIP vừa tải vào để xem trước ảnh, tìm theo ID và xuất lại ZIP đã lọc.</li>
+          </ol>
+          <p class="muted-note">
+            Muốn bấm chạy &amp; theo dõi tiến độ ngay trên giao diện Web này: tạo một <strong>Fine-grained PAT</strong> trên GitHub với quyền <code>Actions: Read and write</code> + <code>Contents: Read-only</code> cho repo này rồi dán vào ô Token ở tab Kéo Res.
+          </p>
+        </article>
+
+        <article class="panel guide-card">
+          <h2>Cách 2: Kéo server Local (127.0.0.1 / LAN) bằng Bridge</h2>
+          <ol>
+            <li>Cài <strong>Node.js 20+</strong> (không cần <code>npm install</code> thêm bất kỳ gói nào).</li>
+            <li>Tải hoặc mở terminal trong thư mục repo và chạy:<br /><code>node bridge/nro-bridge.mjs</code></li>
+            <li>Quay lại tab <strong>Kéo Res</strong> → chọn <strong>Local Bridge (WS → TCP)</strong> → nhập <code>127.0.0.1</code> và bấm <strong>BẮT ĐẦU KÉO RES</strong>.</li>
+            <li>Hoặc chạy cả Web UI lẫn Bridge tại máy bằng 1 lệnh:<br /><code>node cli/serve.mjs</code> rồi mở <code>http://127.0.0.1:8080</code>.</li>
+          </ol>
+        </article>
+
+        <article class="panel guide-card">
+          <h2>Cách 3: Chạy CLI thuần hoặc GitHub Codespaces</h2>
+          <p>Bạn có thể kéo trực tiếp ra thư mục <code>./res</code> và đóng gói ZIP chỉ với 1 dòng lệnh:</p>
+          <pre class="code-block">node cli/nro-res.mjs \
+  --host sv.example.com \
+  --port 14445 \
+  --zooms 1,2,3,4 \
+  --types ImgSources,ImgByName,Icon,BgItem,Effect,Mob \
+  --out ./res \
+  --zip ./nro-res.zip</pre>
+          <p class="muted-note">
+            Định dạng gói tin, mã hoá XOR session, Modified UTF-8, dò <code>ImgByName</code>, xử lý <code>Monster</code> (Data/Image/frameHT_NEWBOSS) và cấu trúc thư mục giống hoàn toàn <code>NroResTool.exe</code>.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
